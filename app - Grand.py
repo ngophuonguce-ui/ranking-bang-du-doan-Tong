@@ -17,21 +17,9 @@ def load_data():
         df = pd.read_csv(url)
         df.columns = [str(col).strip() for col in df.columns]
         df = df.loc[:, ~df.columns.str.contains('^Unnamed')]
-        
-        # --- BẢN VÁ LỖI HIỂN THỊ SỐ ÂM CÓ DẤU PHẨY (-0,5) ---
-        # Quét các cột của người chơi (từ cột thứ 6 trở đi)
-        for col in df.columns[5:]:
-            # Nếu cột bị nhận diện là chuỗi/object do chứa dấu phẩy
-            if df[col].dtype == 'object':
-                # Thay dấu phẩy thành dấu chấm và ép kiểu về float
-                df[col] = df[col].astype(str).str.replace(',', '.', regex=False)
-                # Chuyển các giá trị không hợp lệ (nếu có) thành NaN để tránh lỗi crash
-                df[col] = pd.to_numeric(df[col], errors='coerce')
-        # -----------------------------------------------------
-
         return df
-    except Exception as e:
-        st.error(f"❌ Không thể đọc Google Sheet. Chi tiết: {e}")
+    except Exception:
+        st.error("❌ Không thể đọc Google Sheet.")
         st.info("✅ Kiểm tra Sheet đã public (Anyone with the link → Viewer)")
         st.stop()
 
@@ -39,6 +27,17 @@ df = load_data()
 
 non_player_cols = list(df.columns[:5])
 player_cols = list(df.columns[5:])
+
+# ================== FIX LỖI "-0,5" ==================
+# Xử lý các cột điểm của người chơi: thay dấu phẩy thành dấu chấm và chuyển về dạng số
+for col in player_cols:
+    if df[col].dtype == object:
+        # Nếu đang là chuỗi, thay dấu phẩy thành chấm rồi ép về dạng số, lỗi thì trả về NaN
+        df[col] = df[col].astype(str).str.replace(',', '.').apply(pd.to_numeric, errors='coerce')
+    else:
+        # Nếu đã là số hoặc dạng khác, đảm bảo ép lại về dạng số học
+        df[col] = pd.to_numeric(df[col], errors='coerce')
+# ====================================================
 
 CHART_COLORS = ['#636EFA', '#EF553B', '#00CC96', '#AB63FA', '#FFA15A', 
                 '#19D3F3', '#FF6692', '#B6E880', '#FF97FF', '#FECB52']
