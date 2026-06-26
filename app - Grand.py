@@ -28,16 +28,12 @@ df = load_data()
 non_player_cols = list(df.columns[:5])
 player_cols = list(df.columns[5:])
 
-# ================== FIX LỖI "-0,5" ==================
-# Xử lý các cột điểm của người chơi: thay dấu phẩy thành dấu chấm và chuyển về dạng số
+# FIX: Xử lý lỗi số thập phân có dấu phẩy (vd: -0,5) chuyển thành định dạng số chuẩn
 for col in player_cols:
-    if df[col].dtype == object:
-        # Nếu đang là chuỗi, thay dấu phẩy thành chấm rồi ép về dạng số, lỗi thì trả về NaN
-        df[col] = df[col].astype(str).str.replace(',', '.').apply(pd.to_numeric, errors='coerce')
-    else:
-        # Nếu đã là số hoặc dạng khác, đảm bảo ép lại về dạng số học
-        df[col] = pd.to_numeric(df[col], errors='coerce')
-# ====================================================
+    # Ép về string, thay thế dấu phẩy thành dấu chấm, sau đó ép về numeric
+    df[col] = df[col].astype(str).str.replace(',', '.', regex=False)
+    # Những ô 'nan' sẽ được Pandas tự động parse về np.nan nhờ errors='coerce'
+    df[col] = pd.to_numeric(df[col], errors='coerce')
 
 CHART_COLORS = ['#636EFA', '#EF553B', '#00CC96', '#AB63FA', '#FFA15A', 
                 '#19D3F3', '#FF6692', '#B6E880', '#FF97FF', '#FECB52']
